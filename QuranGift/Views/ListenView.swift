@@ -137,7 +137,7 @@ struct ListenView: View {
                     .font(.caption.weight(.semibold))
                     .padding(.horizontal, 12)
                     .frame(height: 30)
-                    .background(.white, in: Capsule())
+                    .background(Theme.card, in: Capsule())
                     .overlay(Capsule().stroke(Theme.line))
             }
             .foregroundStyle(Theme.navy)
@@ -209,7 +209,7 @@ struct ListenView: View {
                     .font(.system(size: 30))
                     .foregroundStyle(.white)
                     .frame(width: 76, height: 76)
-                    .background(Theme.navy, in: Circle())
+                    .background(Theme.navyFill, in: Circle())
             }
             .accessibilityLabel(audio.isPlaying ? "إيقاف مؤقت" : "تشغيل")
 
@@ -321,7 +321,7 @@ struct SurahAudioListView: View {
                     .foregroundStyle(Theme.navy)
                     .frame(maxWidth: .infinity)
                     .frame(height: 46)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 14))
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
             }
             .buttonStyle(.plain)
             .disabled(downloads.savedCount >= downloads.totalCount && !downloads.isDownloading)
@@ -333,7 +333,7 @@ struct SurahAudioListView: View {
             }
         }
         .padding(16)
-        .background(Theme.navy, in: RoundedRectangle(cornerRadius: 20))
+        .background(Theme.navyFill, in: RoundedRectangle(cornerRadius: 20))
     }
 
     private func row(_ n: Int) -> some View {
@@ -411,8 +411,8 @@ struct SurahAudioListView: View {
                 Image(systemName: "arrow.down")
                     .font(.body.weight(.semibold))
                     .frame(width: 44, height: 44)
-                    .background(.white, in: Circle())
-                    .overlay(Circle().stroke(Color(hex: 0xD9D2C3)))
+                    .background(Theme.card, in: Circle())
+                    .overlay(Circle().stroke(Theme.frameInner))
             }
             .buttonStyle(.plain)
             .foregroundStyle(Theme.navy)

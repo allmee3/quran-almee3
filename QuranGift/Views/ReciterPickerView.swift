@@ -78,7 +78,7 @@ struct ReciterPickerView: View {
                     .font(.body)
                     .foregroundStyle(selected ? .white : Theme.navy)
                     .frame(width: 40, height: 40)
-                    .background(selected ? Theme.navy : Theme.navySoft, in: RoundedRectangle(cornerRadius: 12))
+                    .background(selected ? Theme.navyFill : Theme.navySoft, in: RoundedRectangle(cornerRadius: 12))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(r.name)

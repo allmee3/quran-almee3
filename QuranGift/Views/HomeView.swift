@@ -39,7 +39,7 @@ struct HomeView: View {
                     .foregroundStyle(Theme.muted)
                     .padding(.horizontal, 14)
                     .frame(height: 46)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 14))
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
                     .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
                 }
                 .buttonStyle(.plain)
@@ -88,7 +88,7 @@ struct HomeView: View {
                             .foregroundStyle(Theme.muted)
                     }
                     .padding(16)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 20))
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
                     .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
                 }
                 .buttonStyle(.plain)
@@ -115,7 +115,7 @@ struct HomeView: View {
                     Divider().padding(.leading, 52)
                     homeRow("عن المطوّر", "person.crop.circle") { showDeveloper = true }
                 }
-                .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.line))
             }
             .padding(20)
@@ -184,7 +184,7 @@ struct HomeView: View {
                     Image(systemName: "chevron.forward").foregroundStyle(Theme.muted)
                 }
                 .padding(16)
-                .background(.white, in: RoundedRectangle(cornerRadius: 20))
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
                 .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
             }
             .buttonStyle(.plain)
@@ -221,7 +221,7 @@ struct HomeView: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 16)
                         .frame(height: 34)
-                        .background(Theme.navy, in: RoundedRectangle(cornerRadius: 10))
+                        .background(Theme.navyFill, in: RoundedRectangle(cornerRadius: 10))
                         .buttonStyle(.plain)
                     }
                 } else {
@@ -256,7 +256,7 @@ struct HomeView: View {
                         .foregroundStyle(Theme.navy)
                         .padding(.horizontal, 18)
                         .frame(height: 36)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 12))
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -266,7 +266,7 @@ struct HomeView: View {
                     .frame(width: 180, height: 180)
                     .offset(x: -40, y: -40)
             }
-            .background(Theme.navy)
+            .background(Theme.navyFill)
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -298,7 +298,7 @@ struct HomeTile: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(18)
-            .background(.white, in: RoundedRectangle(cornerRadius: 20))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
             .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
         }
         .buttonStyle(.plain)

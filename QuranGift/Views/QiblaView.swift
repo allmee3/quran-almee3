@@ -66,7 +66,7 @@ struct QiblaView: View {
             ZStack {
                 // القرص: يدور عكس اتجاه الجوال ليبقى الشمال في مكانه
                 ZStack {
-                    Circle().fill(.white)
+                    Circle().fill(Theme.card)
                     Circle().stroke(Theme.frameInner, lineWidth: 2)
                     ForEach(0..<72, id: \.self) { i in
                         let major = i % 6 == 0
@@ -109,7 +109,7 @@ struct QiblaView: View {
                 .opacity(qibla.qiblaBearing == nil ? 0.25 : 1)
 
                 Circle()
-                    .fill(.white)
+                    .fill(Theme.card)
                     .frame(width: 24, height: 24)
                     .overlay(Circle().stroke(Theme.navy, lineWidth: 3))
             }
@@ -144,7 +144,7 @@ struct QiblaView: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity)
-        .background(.white, in: RoundedRectangle(cornerRadius: 20))
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
     }
 
     private func infoCard(icon: String, text: String) -> some View {
