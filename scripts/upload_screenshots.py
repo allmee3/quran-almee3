@@ -7,6 +7,7 @@
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -17,14 +18,34 @@ API = "https://api.appstoreconnect.apple.com/v1"
 DISPLAY = "APP_IPHONE_67"  # ٦٫٩ و٦٫٧ إنش (1320×2868 مقبولة)
 
 
+def private_key():
+    """يعيد ترتيب المفتاح بصيغة PEM سليمة مهما كانت طريقة حفظه (أسطر مهروبة أو سطر واحد)."""
+    raw = os.environ["APP_STORE_CONNECT_PRIVATE_KEY"].strip().strip('"').replace("\\n", "\n")
+    m = re.search(r"-----BEGIN ([A-Z ]*)-----", raw)
+    label = m.group(1) if m else "PRIVATE KEY"
+    body = re.sub(r"-----(BEGIN|END)[A-Z ]*-----", "", raw)
+    body = re.sub(r"\s+", "", body)
+    # معلومات تشخيص بلا أسرار
+    print(f"key: label={label!r} has_header={bool(m)} body_len={len(body)}")
+    lines = [body[i:i + 64] for i in range(0, len(body), 64)]
+    return f"-----BEGIN {label}-----\n" + "\n".join(lines) + f"\n-----END {label}-----\n"
+
+
+_TOKEN = {}
+
+
 def token():
     now = int(time.time())
-    return jwt.encode(
+    if _TOKEN.get("exp", 0) > now + 60:
+        return _TOKEN["value"]
+    _TOKEN["exp"] = now + 1000
+    _TOKEN["value"] = jwt.encode(
         {"iss": os.environ["APP_STORE_CONNECT_ISSUER_ID"], "iat": now, "exp": now + 1000, "aud": "appstoreconnect-v1"},
-        os.environ["APP_STORE_CONNECT_PRIVATE_KEY"],
+        private_key(),
         algorithm="ES256",
         headers={"kid": os.environ["APP_STORE_CONNECT_KEY_IDENTIFIER"], "typ": "JWT"},
     )
+    return _TOKEN["value"]
 
 
 def call(method, path, body=None):
