@@ -8,6 +8,9 @@ struct HomeView: View {
     @AppStorage(Keys.lastAyah) private var lastAyah = 1
     @State private var showSearch = false
     @State private var showDeveloper = false
+    @State private var showKhatma = false
+    @State private var showBookmarks = false
+    @State private var showReminders = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -43,6 +46,8 @@ struct HomeView: View {
                 .accessibilityLabel("البحث في القرآن")
 
                 continueCard
+
+                khatmaCard
 
                 LazyVGrid(columns: columns, spacing: 12) {
                     HomeTile(title: "المصحف", subtitle: "١١٤ سورة", symbol: "book", tint: Theme.navy, background: Theme.navySoft) {
@@ -100,25 +105,26 @@ struct HomeView: View {
                 .padding(.vertical, 14)
                 .background(Theme.sand, in: RoundedRectangle(cornerRadius: 16))
 
-                Button { showDeveloper = true } label: {
-                    HStack {
-                        Label("عن المطوّر", systemImage: "person.crop.circle")
-                        Spacer()
-                        Image(systemName: "chevron.forward").foregroundStyle(Theme.muted)
+                VStack(spacing: 0) {
+                    homeRow("العلامات", "bookmark",
+                            detail: BookmarkStore.shared.items.isEmpty ? nil : BookmarkStore.shared.items.count.arabic) {
+                        showBookmarks = true
                     }
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.ink)
-                    .padding(.horizontal, 16)
-                    .frame(height: 50)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.line))
+                    Divider().padding(.leading, 52)
+                    homeRow("التذكيرات", "bell") { showReminders = true }
+                    Divider().padding(.leading, 52)
+                    homeRow("عن المطوّر", "person.crop.circle") { showDeveloper = true }
                 }
-                .buttonStyle(.plain)
+                .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.line))
             }
             .padding(20)
         }
         .background(Theme.ivory)
         .sheet(isPresented: $showSearch) { SearchView() }
+        .sheet(isPresented: $showKhatma) { KhatmaView() }
+        .sheet(isPresented: $showBookmarks) { BookmarksView() }
+        .sheet(isPresented: $showReminders) { RemindersView() }
         .sheet(isPresented: $showDeveloper) {
             NavigationStack {
                 DeveloperView()
@@ -131,12 +137,110 @@ struct HomeView: View {
         }
     }
 
+    private func homeRow(_ title: String, _ symbol: String, detail: String? = nil,
+                         action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .foregroundStyle(Theme.goldDark)
+                    .frame(width: 28)
+                Text(title)
+                Spacer()
+                if let detail {
+                    Text(detail).foregroundStyle(Theme.muted)
+                }
+                Image(systemName: "chevron.forward").foregroundStyle(Theme.muted)
+            }
+            .font(.subheadline)
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 16)
+            .frame(height: 50)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// بطاقة الختمة: ورد اليوم والتقدّم، أو دعوة لبدء ختمة
+    @ViewBuilder
+    private var khatmaCard: some View {
+        let khatma = KhatmaStore.shared
+        if khatma.plan == nil {
+            Button { showKhatma = true } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "checklist")
+                        .font(.title3)
+                        .foregroundStyle(Theme.goldDark)
+                        .frame(width: 44, height: 44)
+                        .background(Theme.sand, in: RoundedRectangle(cornerRadius: 14))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("ابدأ ختمة")
+                            .font(.headline)
+                            .foregroundStyle(Theme.ink)
+                        Text("قسّم المصحف على أيام بورد يومي وتذكير")
+                            .font(.caption)
+                            .foregroundStyle(Theme.muted)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.forward").foregroundStyle(Theme.muted)
+                }
+                .padding(16)
+                .background(.white, in: RoundedRectangle(cornerRadius: 20))
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
+            }
+            .buttonStyle(.plain)
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                Button { showKhatma = true } label: {
+                    HStack {
+                        Text("ختمتي")
+                            .font(.headline)
+                            .foregroundStyle(Theme.ink)
+                        Spacer()
+                        Text("\((khatma.plan?.completed.count ?? 0).arabic) / \(khatma.totalDays.arabic) يومًا")
+                            .font(.caption)
+                            .foregroundStyle(Theme.muted)
+                        Image(systemName: "chevron.forward").foregroundStyle(Theme.muted)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                ProgressView(value: khatma.progress).tint(Theme.gold)
+
+                if let day = khatma.currentDay, let range = khatma.range(day: day) {
+                    HStack {
+                        Text("ورد اليوم: صفحة \(range.lowerBound.arabic)–\(range.upperBound.arabic)")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.goldText)
+                        Spacer()
+                        Button("اقرأ") {
+                            app.searchTarget = nil
+                            app.openMushaf(page: range.lowerBound)
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 16)
+                        .frame(height: 34)
+                        .background(Theme.navy, in: RoundedRectangle(cornerRadius: 10))
+                        .buttonStyle(.plain)
+                    }
+                } else {
+                    Text("أتممت الختمة، تقبّل الله منك")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.goldText)
+                }
+            }
+            .padding(16)
+            .background(Theme.sand, in: RoundedRectangle(cornerRadius: 20))
+        }
+    }
+
     private var continueCard: some View {
         Button {
             app.openMushaf(page: lastPage)
         } label: {
             VStack(alignment: .leading, spacing: 12) {
-                Text("أين توقفت")
+                Text("آخر قراءة")
                     .font(.footnote)
                     .foregroundStyle(Theme.navyMist)
                 Text("سورة \(SurahNames.name(lastSurah))")

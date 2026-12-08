@@ -42,7 +42,8 @@ struct MushafView: View {
     @State private var showIndex = false
     @State private var showTafsir = false
     @State private var showSearch = false
-    @State private var markTick = 0
+    @State private var showBookmarks = false
+    @State private var selected: AyahSelection?
 
     private let minFont: Double = 16
     private let maxFont: Double = 36
@@ -66,7 +67,14 @@ struct MushafView: View {
         .sheet(isPresented: $showIndex) { SurahIndexView() }
         .sheet(isPresented: $showTafsir) { TafsirView(page: page) }
         .sheet(isPresented: $showSearch) { SearchView() }
-        .sensoryFeedback(.selection, trigger: markTick)
+        .sheet(isPresented: $showBookmarks) { BookmarksView() }
+        .sheet(item: $selected) { selection in
+            AyahActionsSheet(selection: selection)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+        .sensoryFeedback(.selection, trigger: selected?.id)
+        .onChange(of: items.first?.id, initial: true) { _, _ in saveLastRead() }
         .animation(.easeInOut(duration: 0.25), value: night)
     }
 
@@ -133,9 +141,10 @@ struct MushafView: View {
     private var toolsRow: some View {
         HStack(spacing: 10) {
             Button {
-                app.mushafPage = lastPage
+                showBookmarks = true
             } label: {
-                Label("توقفت: \(SurahNames.name(lastSurah)) \(lastAyah.arabic)", systemImage: "bookmark.fill")
+                Label(BookmarkStore.shared.items.isEmpty ? "العلامات" : "العلامات \(BookmarkStore.shared.items.count.arabic)",
+                      systemImage: "bookmark.fill")
                     .font(.caption.weight(.semibold))
                     .lineLimit(1)
                     .padding(.horizontal, 12)
@@ -143,7 +152,25 @@ struct MushafView: View {
                     .background(palette.chip, in: Capsule())
             }
             .foregroundStyle(palette.accent)
-            .accessibilityHint("الانتقال إلى موضع التوقف")
+
+            if let day = KhatmaStore.shared.currentDay,
+               let range = KhatmaStore.shared.range(day: day),
+               range.contains(page) {
+                Button {
+                    if page == range.upperBound { KhatmaStore.shared.completeCurrent() }
+                } label: {
+                    Label(page == range.upperBound ? "أتممت الورد" : "الورد \((range.upperBound - page).arabic) ص",
+                          systemImage: page == range.upperBound ? "checkmark.circle" : "checklist")
+                        .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                        .padding(.horizontal, 12)
+                        .frame(height: 34)
+                        .background(palette.band, in: Capsule())
+                }
+                .foregroundStyle(palette.bandText)
+                .disabled(page != range.upperBound)
+                .accessibilityLabel(page == range.upperBound ? "أتممت ورد اليوم" : "بقي من الورد \(range.upperBound - page) صفحة")
+            }
 
             Spacer()
 
@@ -230,12 +257,12 @@ struct MushafView: View {
                         .tint(palette.text)
                         .frame(maxWidth: .infinity)
                         .environment(\.openURL, OpenURLAction { url in
-                            markStop(url)
+                            select(url)
                             return .handled
                         })
                 }
 
-                Text("اضغط على أي آية لحفظ موضع توقفك")
+                Text("المس أي آية للتفسير والمشاركة والعلامات")
                     .font(.caption)
                     .foregroundStyle(palette.muted)
                     .padding(.top, 6)
@@ -293,7 +320,9 @@ struct MushafView: View {
             piece.link = components.url
             if let target = app.searchTarget, target.surah == item.surah, target.ayah == number {
                 piece.backgroundColor = palette.searchHighlight
-            } else if item.surah == lastSurah && number == lastAyah {
+            } else if selected?.id == item.id {
+                piece.backgroundColor = palette.searchHighlight
+            } else if BookmarkStore.shared.contains(surah: item.surah, ayah: number) {
                 piece.backgroundColor = palette.highlight
             }
             result += piece
@@ -301,14 +330,21 @@ struct MushafView: View {
         return result
     }
 
-    private func markStop(_ url: URL) {
-        guard let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
-              let s = items.first(where: { $0.name == "s" })?.value.flatMap(Int.init),
-              let a = items.first(where: { $0.name == "a" })?.value.flatMap(Int.init) else { return }
-        lastSurah = s
-        lastAyah = a
+    /// لمس آية يفتح قائمتها
+    private func select(_ url: URL) {
+        guard let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+              let s = query.first(where: { $0.name == "s" })?.value.flatMap(Int.init),
+              let a = query.first(where: { $0.name == "a" })?.value.flatMap(Int.init),
+              let item = items.first(where: { $0.surah == s && $0.ayah.numberInSurah == a }) else { return }
+        selected = AyahSelection(item: item, page: page)
+    }
+
+    /// آخر قراءة تُحفظ تلقائيًا مع كل صفحة
+    private func saveLastRead() {
+        guard let first = items.first else { return }
         lastPage = page
-        markTick += 1
+        lastSurah = first.surah
+        lastAyah = first.ayah.numberInSurah
     }
 
     // MARK: - السابق والتالي
