@@ -11,6 +11,12 @@ enum AdhkarMode: String, CaseIterable, Identifiable {
     var title: String { self == .morning ? "أذكار الصباح" : "أذكار المساء" }
 }
 
+/// آية مختارة من نتائج البحث
+struct SearchTarget: Equatable {
+    let surah: Int
+    let ayah: Int
+}
+
 /// حالة التنقل المشتركة بين الشاشات
 @MainActor
 @Observable
@@ -21,6 +27,8 @@ final class AppState {
     var mushafPage: Int = max(1, UserDefaults.standard.integer(forKey: Keys.lastPage))
     /// دعاء يتغيّر مع كل فتح للتطبيق
     let launchDua: String = Duas.nextForLaunch()
+    /// آية وصل إليها المستخدم من البحث، تُبرز في المصحف
+    var searchTarget: SearchTarget?
 
     func openMushaf(page: Int) {
         mushafPage = min(max(page, 1), QuranStore.pageCount)
