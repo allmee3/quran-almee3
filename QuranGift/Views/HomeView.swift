@@ -7,6 +7,7 @@ struct HomeView: View {
     @AppStorage(Keys.lastSurah) private var lastSurah = 1
     @AppStorage(Keys.lastAyah) private var lastAyah = 1
     @State private var showSearch = false
+    @State private var showDeveloper = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -98,11 +99,36 @@ struct HomeView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
                 .background(Theme.sand, in: RoundedRectangle(cornerRadius: 16))
+
+                Button { showDeveloper = true } label: {
+                    HStack {
+                        Label("عن المطوّر", systemImage: "person.crop.circle")
+                        Spacer()
+                        Image(systemName: "chevron.forward").foregroundStyle(Theme.muted)
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 16)
+                    .frame(height: 50)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.line))
+                }
+                .buttonStyle(.plain)
             }
             .padding(20)
         }
         .background(Theme.ivory)
         .sheet(isPresented: $showSearch) { SearchView() }
+        .sheet(isPresented: $showDeveloper) {
+            NavigationStack {
+                DeveloperView()
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("إغلاق") { showDeveloper = false }
+                        }
+                    }
+            }
+        }
     }
 
     private var continueCard: some View {
