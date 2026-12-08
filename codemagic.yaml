@@ -134,10 +134,12 @@ workflows:
       - name: Upload screenshots to App Store Connect
         script: |
           python3 -c "import jwt, cryptography" 2>/dev/null || pip3 install --quiet PyJWT cryptography
-          mkdir -p store
+          mkdir -p store67 store61
           for f in 01-home 02-mushaf-tajweed 03-mushaf-night 04-listen 05-adhkar 06-home-night; do
-            sips -s format jpeg -s formatOptions 92 "shots/$f.png" --out "store/$f.jpg" >/dev/null
+            sips -s format jpeg -s formatOptions 92 "shots/$f.png" --out "store67/$f.jpg" >/dev/null
+            sips -z 2622 1206 "store67/$f.jpg" --out "store61/$f.jpg" >/dev/null
           done
-          python3 scripts/upload_screenshots.py 6844613784 ar-SA store/*.jpg
+          DISPLAY_TYPE=APP_IPHONE_61 python3 scripts/upload_screenshots.py 6844613784 ar-SA store61/*.jpg
+          DISPLAY_TYPE=APP_IPHONE_67 python3 scripts/upload_screenshots.py 6844613784 ar-SA store67/*.jpg
     artifacts:
       - shots/*.png
