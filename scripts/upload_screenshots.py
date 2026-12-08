@@ -15,7 +15,8 @@ import urllib.request
 import jwt  # PyJWT
 
 API = "https://api.appstoreconnect.apple.com/v1"
-DISPLAY = "APP_IPHONE_67"  # ٦٫٩ و٦٫٧ إنش (1320×2868 مقبولة)
+# APP_IPHONE_67: الشاشة الكبيرة ٦٫٥–٦٫٩ إنش (1320×2868)، APP_IPHONE_61: المتوسطة ٦٫١–٦٫٣ إنش (1206×2622)
+DISPLAY = os.environ.get("DISPLAY_TYPE", "APP_IPHONE_67")
 
 
 def private_key():
