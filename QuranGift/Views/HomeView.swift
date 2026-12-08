@@ -6,6 +6,7 @@ struct HomeView: View {
     @AppStorage(Keys.lastPage) private var lastPage = 1
     @AppStorage(Keys.lastSurah) private var lastSurah = 1
     @AppStorage(Keys.lastAyah) private var lastAyah = 1
+    @State private var showSearch = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -22,6 +23,23 @@ struct HomeView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.top, 12)
+
+                Button { showSearch = true } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "magnifyingglass")
+                        Text("ابحث في القرآن: كلمة، أو رقم آية")
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.muted)
+                    .padding(.horizontal, 14)
+                    .frame(height: 46)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("البحث في القرآن")
 
                 continueCard
 
@@ -84,6 +102,7 @@ struct HomeView: View {
             .padding(20)
         }
         .background(Theme.ivory)
+        .sheet(isPresented: $showSearch) { SearchView() }
     }
 
     private var continueCard: some View {

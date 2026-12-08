@@ -18,6 +18,7 @@ struct MushafPalette {
     var control: Color { night ? Color(hex: 0x15233A) : .white }
     var line: Color { night ? Color(hex: 0x1E2C44) : Theme.line }
     var highlight: Color { night ? Color(hex: 0xC9A45C, opacity: 0.25) : Color(hex: 0xA8834A, opacity: 0.2) }
+    var searchHighlight: Color { night ? Color(hex: 0x9DB8E0, opacity: 0.3) : Color(hex: 0x1F3A5F, opacity: 0.14) }
 }
 
 private struct AyahGroup: Identifiable {
@@ -40,6 +41,7 @@ struct MushafView: View {
 
     @State private var showIndex = false
     @State private var showTafsir = false
+    @State private var showSearch = false
     @State private var markTick = 0
 
     private let minFont: Double = 16
@@ -63,6 +65,7 @@ struct MushafView: View {
         .toolbarColorScheme(night ? .dark : .light, for: .tabBar)
         .sheet(isPresented: $showIndex) { SurahIndexView() }
         .sheet(isPresented: $showTafsir) { TafsirView(page: page) }
+        .sheet(isPresented: $showSearch) { SearchView() }
         .sensoryFeedback(.selection, trigger: markTick)
         .animation(.easeInOut(duration: 0.25), value: night)
     }
@@ -92,6 +95,14 @@ struct MushafView: View {
             }
 
             Spacer()
+
+            Button { showSearch = true } label: {
+                Image(systemName: "magnifyingglass")
+                    .font(.title3)
+                    .frame(width: 44, height: 44)
+            }
+            .foregroundStyle(palette.text)
+            .accessibilityLabel("البحث في القرآن")
 
             Button { night.toggle() } label: {
                 Image(systemName: night ? "sun.max" : "moon")
@@ -280,7 +291,9 @@ struct MushafView: View {
                 URLQueryItem(name: "a", value: String(number))
             ]
             piece.link = components.url
-            if item.surah == lastSurah && number == lastAyah {
+            if let target = app.searchTarget, target.surah == item.surah, target.ayah == number {
+                piece.backgroundColor = palette.searchHighlight
+            } else if item.surah == lastSurah && number == lastAyah {
                 piece.backgroundColor = palette.highlight
             }
             result += piece
@@ -362,11 +375,13 @@ struct MushafView: View {
 
     private func goNext() {
         guard page < QuranStore.pageCount else { return }
+        app.searchTarget = nil
         app.mushafPage = page + 1
     }
 
     private func goPrevious() {
         guard page > 1 else { return }
+        app.searchTarget = nil
         app.mushafPage = page - 1
     }
 }
