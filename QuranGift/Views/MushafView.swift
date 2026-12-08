@@ -35,6 +35,7 @@ struct MushafView: View {
 
     @AppStorage(Keys.nightMode) private var night = false
     @AppStorage(Keys.fontSize) private var fontSize: Double = 24
+    @AppStorage(Keys.tajweed) private var tajweedOn = true
     @AppStorage(Keys.lastPage) private var lastPage = 1
     @AppStorage(Keys.lastSurah) private var lastSurah = 1
     @AppStorage(Keys.lastAyah) private var lastAyah = 1
@@ -43,6 +44,7 @@ struct MushafView: View {
     @State private var showTafsir = false
     @State private var showSearch = false
     @State private var showBookmarks = false
+    @State private var showTajweedMenu = false
     @State private var selected: AyahSelection?
 
     private let minFont: Double = 16
@@ -61,9 +63,9 @@ struct MushafView: View {
             actionsRow
         }
         .background(palette.background.ignoresSafeArea())
-        .toolbarBackground(palette.background, for: .tabBar)
-        .toolbarBackground(.visible, for: .tabBar)
-        .toolbarColorScheme(night ? .dark : .light, for: .tabBar)
+        .task(id: tajweedOn) {
+            if tajweedOn { await TajweedStore.shared.loadIfNeeded() }
+        }
         .sheet(isPresented: $showIndex) { SurahIndexView() }
         .sheet(isPresented: $showTafsir) { TafsirView(page: page) }
         .sheet(isPresented: $showSearch) { SearchView() }
@@ -112,13 +114,13 @@ struct MushafView: View {
             .foregroundStyle(palette.text)
             .accessibilityLabel("البحث في القرآن")
 
-            Button { night.toggle() } label: {
-                Image(systemName: night ? "sun.max" : "moon")
+            Button { showBookmarks = true } label: {
+                Image(systemName: BookmarkStore.shared.items.isEmpty ? "bookmark" : "bookmark.fill")
                     .font(.title3)
                     .frame(width: 44, height: 44)
             }
             .foregroundStyle(palette.gold)
-            .accessibilityLabel(night ? "القراءة النهارية" : "القراءة الليلية")
+            .accessibilityLabel("العلامات")
         }
         .padding(.horizontal, 12)
         .padding(.top, 4)
@@ -141,17 +143,37 @@ struct MushafView: View {
     private var toolsRow: some View {
         HStack(spacing: 10) {
             Button {
-                showBookmarks = true
+                showTajweedMenu.toggle()
             } label: {
-                Label(BookmarkStore.shared.items.isEmpty ? "العلامات" : "العلامات \(BookmarkStore.shared.items.count.arabic)",
-                      systemImage: "bookmark.fill")
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(1)
-                    .padding(.horizontal, 12)
-                    .frame(height: 34)
-                    .background(palette.chip, in: Capsule())
+                HStack(spacing: 7) {
+                    Circle()
+                        .fill(tajweedOn
+                              ? AnyShapeStyle(AngularGradient(colors: [TajweedRule.ghunna.color(night: night),
+                                                                       TajweedRule.qalqala.color(night: night),
+                                                                       TajweedRule.lazim.color(night: night),
+                                                                       TajweedRule.jaiz.color(night: night),
+                                                                       TajweedRule.ghunna.color(night: night)],
+                                                              center: .center))
+                              : AnyShapeStyle(palette.line))
+                        .frame(width: 14, height: 14)
+                    Text("ألوان التجويد")
+                    Image(systemName: "chevron.down")
+                        .font(.caption2.weight(.bold))
+                        .rotationEffect(.degrees(showTajweedMenu ? 180 : 0))
+                }
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+                .padding(.horizontal, 12)
+                .frame(height: 34)
+                .background(tajweedOn ? palette.chip : palette.control, in: Capsule())
+                .overlay(Capsule().stroke(tajweedOn ? palette.gold : palette.line))
             }
-            .foregroundStyle(palette.accent)
+            .foregroundStyle(tajweedOn ? palette.accent : palette.muted)
+            .accessibilityLabel("ألوان التجويد")
+            .popover(isPresented: $showTajweedMenu, arrowEdge: .top) {
+                TajweedMenu(isOn: $tajweedOn, night: night)
+                    .presentationCompactAdaptation(.popover)
+            }
 
             if let day = KhatmaStore.shared.currentDay,
                let range = KhatmaStore.shared.range(day: day),
@@ -307,9 +329,10 @@ struct MushafView: View {
 
     private func attributedText(for group: AyahGroup) -> AttributedString {
         var result = AttributedString()
+        let tajweed = TajweedStore.shared
+        let useTajweed = tajweedOn && tajweed.state == .ready
         for item in group.items {
             let number = item.ayah.numberInSurah
-            var piece = AttributedString(QuranStore.displayText(item) + " ﴿\(number.arabic)﴾ ")
             var components = URLComponents()
             components.scheme = "quranayah"
             components.host = "mark"
@@ -317,7 +340,27 @@ struct MushafView: View {
                 URLQueryItem(name: "s", value: String(item.surah)),
                 URLQueryItem(name: "a", value: String(number))
             ]
-            piece.link = components.url
+            var piece: AttributedString
+            if useTajweed, let source = tajweed.text(number: item.ayah.number) {
+                // الأجزاء الملوّنة بلا رابط حتى يظهر لونها (الرابط يفرض لونًا واحدًا)، وبقية الآية تُلمس كالعادة
+                piece = AttributedString()
+                let dropBasmala = number == 1 && item.surah != 1 && item.surah != 9
+                for seg in TajweedParser.segments(source, dropBasmala: dropBasmala) {
+                    var run = AttributedString(seg.text)
+                    if let rule = seg.rule {
+                        run.foregroundColor = rule.color(night: night)
+                    } else {
+                        run.link = components.url
+                    }
+                    piece += run
+                }
+                var tail = AttributedString(" ﴿\(number.arabic)﴾ ")
+                tail.link = components.url
+                piece += tail
+            } else {
+                piece = AttributedString(QuranStore.displayText(item) + " ﴿\(number.arabic)﴾ ")
+                piece.link = components.url
+            }
             if let target = app.searchTarget, target.surah == item.surah, target.ayah == number {
                 piece.backgroundColor = palette.searchHighlight
             } else if selected?.id == item.id {
@@ -401,7 +444,7 @@ struct MushafView: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16)
                     .frame(height: 40)
-                    .background(Theme.navy, in: RoundedRectangle(cornerRadius: 12))
+                    .background(Theme.navyFill, in: RoundedRectangle(cornerRadius: 12))
             }
             .buttonStyle(.plain)
         }
