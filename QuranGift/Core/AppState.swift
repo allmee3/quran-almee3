@@ -21,7 +21,18 @@ struct SearchTarget: Equatable {
 @MainActor
 @Observable
 final class AppState {
-    var tab: AppTab = .home
+    var tab: AppTab = AppState.initialTab
+
+    /// «-screenshotTab mushaf» عند التشغيل من المحاكي لالتقاط صور المتجر
+    private static var initialTab: AppTab {
+        switch UserDefaults.standard.string(forKey: "screenshotTab") {
+        case "mushaf": return .mushaf
+        case "listen": return .listen
+        case "qibla": return .qibla
+        case "adhkar": return .adhkar
+        default: return .home
+        }
+    }
     var adhkarMode: AdhkarMode = Calendar.current.component(.hour, from: Date()) < 15 ? .morning : .evening
     /// الصفحة المفتوحة حاليًا في المصحف (١...٦٠٤)
     var mushafPage: Int = max(1, UserDefaults.standard.integer(forKey: Keys.lastPage))
