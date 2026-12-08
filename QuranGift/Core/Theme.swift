@@ -28,6 +28,14 @@ enum Theme {
         }
         return .custom(bold ? "GeezaPro-Bold" : "GeezaPro", size: size)
     }
+
+    /// خط نص المصحف (الرسم العثماني): Amiri Quran مصمم لعلامات المصحف، وإلا Amiri
+    static func mushaf(_ size: CGFloat) -> Font {
+        if UIFont(name: "AmiriQuran-Regular", size: size) != nil {
+            return .custom("AmiriQuran-Regular", size: size)
+        }
+        return quran(size)
+    }
 }
 
 extension Color {
