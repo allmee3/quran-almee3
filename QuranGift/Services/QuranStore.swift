@@ -125,17 +125,18 @@ final class QuranStore {
     // MARK: - مساعدات
 
     func ayahs(onPage page: Int) -> [PageAyah] {
-        guard (1...pages.count).contains(page) else { return [] }
+        // قبل تجهيز المصحف تكون القائمة فارغة: لا تُنشئ مدى 1...0 لأنه يُسقط التطبيق
+        guard pages.indices.contains(page - 1) else { return [] }
         return pages[page - 1]
     }
 
     func firstPage(ofSurah number: Int) -> Int {
-        guard (1...surahs.count).contains(number) else { return 1 }
+        guard surahs.indices.contains(number - 1) else { return 1 }
         return surahs[number - 1].ayahs.first?.page ?? 1
     }
 
     func surah(_ number: Int) -> Surah? {
-        guard (1...surahs.count).contains(number) else { return nil }
+        guard surahs.indices.contains(number - 1) else { return nil }
         return surahs[number - 1]
     }
 
