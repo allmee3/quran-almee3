@@ -72,7 +72,7 @@ struct HomeView: View {
                 HStack(spacing: 12) {
                     EightPointStar(color: Theme.gold, lineWidth: 1.5, showCircle: false)
                         .frame(width: 24, height: 24)
-                    Text("اللهم ارحم مشعل حزام الميع واغفر له")
+                    Text(app.launchDua)
                         .font(Theme.quran(17))
                         .foregroundStyle(Theme.goldText)
                 }

@@ -60,9 +60,10 @@ struct AdhkarView: View {
                     ForEach(list) { d in
                         card(d)
                     }
-                    Text("اللهم ارحم مشعل حزام الميع واغفر له")
+                    Text(app.launchDua)
                         .font(Theme.quran(17))
                         .foregroundStyle(Theme.goldText)
+                        .multilineTextAlignment(.center)
                         .padding(.vertical, 12)
                 }
                 .padding(.horizontal, 20)
