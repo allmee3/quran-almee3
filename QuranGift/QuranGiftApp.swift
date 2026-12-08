@@ -3,7 +3,8 @@ import UserNotifications
 
 @main
 struct QuranGiftApp: App {
-    @State private var showDedication = true
+    // «-skipIntro YES» عند التشغيل من المحاكي لالتقاط صور المتجر
+    @State private var showDedication = !UserDefaults.standard.bool(forKey: "skipIntro")
     @State private var store = QuranStore()
     @State private var appState = AppState()
     @State private var audio = AudioManager.shared
