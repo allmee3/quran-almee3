@@ -6,11 +6,15 @@ struct DedicationView: View {
 
     var body: some View {
         ZStack {
-            Theme.ivory.ignoresSafeArea()
-
-            EightPointStar(color: Theme.navy.opacity(0.07), lineWidth: 1.5)
-                .frame(width: 520, height: 520)
-                .offset(x: -110, y: -300)
+            // الزخرفة في الخلفية فقط: لا تؤثر على عرض الشاشة (كانت توسّعها فيُقص الدعاء)
+            Theme.ivory
+                .overlay(alignment: .topLeading) {
+                    EightPointStar(color: Theme.navy.opacity(0.07), lineWidth: 1.5)
+                        .frame(width: 520, height: 520)
+                        .offset(x: -170, y: -130)
+                }
+                .clipped()
+                .ignoresSafeArea()
                 .allowsHitTesting(false)
 
             // الدعاء في منتصف الشاشة تماماً
@@ -20,11 +24,12 @@ struct DedicationView: View {
                     .overlay(Circle().fill(Theme.navy).frame(width: 8, height: 8))
 
                 Text("اللهم اغفر لي ولهم وارحمهم وأسكنهم فردوسك الأعلى من الجنة")
-                    .font(Theme.quran(44, bold: true))
+                    .font(Theme.quran(38, bold: true))
                     .foregroundStyle(Theme.navy)
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)
                     .minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity)
 
                 HStack(spacing: 12) {
                     Rectangle().fill(Theme.frame).frame(width: 56, height: 1)
@@ -33,7 +38,8 @@ struct DedicationView: View {
                 }
                 .accessibilityHidden(true)
             }
-            .padding(.horizontal, 36)
+            .padding(.horizontal, 32)
+            .frame(maxWidth: .infinity)
 
             VStack(spacing: 0) {
                 Spacer()

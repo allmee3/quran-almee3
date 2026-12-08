@@ -298,7 +298,7 @@ struct MushafView: View {
     // MARK: - السابق والتالي
 
     private var pagerRow: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Button(action: goPrevious) {
                 Label("السابق", systemImage: "chevron.backward")
                     .labelStyle(PagerLabelStyle(iconFirst: true))
@@ -313,14 +313,20 @@ struct MushafView: View {
                 if audio.currentSurah != surah || !audio.isPlaying { audio.play(surah: surah) }
                 app.tab = .listen
             } label: {
-                Label("استماع", systemImage: "play.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 16)
-                    .frame(height: 44)
-                    .background(Theme.navy, in: RoundedRectangle(cornerRadius: 12))
+                // إن ضاق المكان (خط كبير) يظهر الرمز وحده بدل قص الكلمة
+                ViewThatFits(in: .horizontal) {
+                    Label("استماع", systemImage: "play.fill").fixedSize()
+                    Image(systemName: "play.fill")
+                }
+                .lineLimit(1)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .frame(minWidth: 44, minHeight: 44)
+                .background(Theme.navy, in: RoundedRectangle(cornerRadius: 12))
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("استماع")
 
             Spacer()
 
@@ -354,6 +360,8 @@ private struct PagerLabelStyle: LabelStyle {
             configuration.title
             if !iconFirst { configuration.icon }
         }
+        .lineLimit(1)
+        .fixedSize()
     }
 }
 
@@ -365,7 +373,7 @@ private struct PagerButtonStyle: ButtonStyle {
         configuration.label
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(isEnabled ? palette.accent : palette.muted)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 12)
             .frame(height: 44)
             .background(palette.control, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(palette.line))
