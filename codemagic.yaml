@@ -89,6 +89,8 @@ workflows:
     name: Quran almee3 - App Store screenshots
     instance_type: mac_mini_m4
     max_build_duration: 30
+    integrations:
+      app_store_connect: AdhkarKey
     environment:
       xcode: latest
     scripts:
@@ -129,5 +131,13 @@ workflows:
           shot 05-adhkar 8 -screenshotTab adhkar -reading.night NO
           shot 06-home-night 8 -screenshotTab home -reading.night YES
           sips -g pixelWidth -g pixelHeight shots/*.png
+      - name: Upload screenshots to App Store Connect
+        script: |
+          python3 -c "import jwt, cryptography" 2>/dev/null || pip3 install --quiet PyJWT cryptography
+          mkdir -p store
+          for f in 01-home 02-mushaf-tajweed 03-mushaf-night 04-listen 05-adhkar 06-home-night; do
+            sips -s format jpeg -s formatOptions 92 "shots/$f.png" --out "store/$f.jpg" >/dev/null
+          done
+          python3 scripts/upload_screenshots.py 6844613784 ar-SA store/*.jpg
     artifacts:
       - shots/*.png
