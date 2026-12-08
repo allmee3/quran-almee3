@@ -217,7 +217,7 @@ struct SearchView: View {
                     .foregroundStyle(Theme.muted)
             }
             Text(hit.text)
-                .font(Theme.quran(19))
+                .font(Theme.mushaf(19))
                 .lineSpacing(6)
                 .foregroundStyle(Theme.ink)
                 .lineLimit(3)

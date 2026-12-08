@@ -223,7 +223,7 @@ struct MushafView: View {
                         surahHeader(group.surah)
                     }
                     Text(attributedText(for: group))
-                        .font(Theme.quran(CGFloat(fontSize)))
+                        .font(Theme.mushaf(CGFloat(fontSize)))
                         .lineSpacing(CGFloat(fontSize * 0.55))
                         .multilineTextAlignment(.center)
                         .foregroundStyle(palette.text)
@@ -272,7 +272,7 @@ struct MushafView: View {
 
             if surah != 1 && surah != 9 {
                 Text("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ")
-                    .font(Theme.quran(CGFloat(fontSize + 2)))
+                    .font(Theme.mushaf(CGFloat(fontSize + 2)))
                     .foregroundStyle(palette.text)
             }
         }
