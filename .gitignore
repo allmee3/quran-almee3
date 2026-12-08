@@ -2,3 +2,6 @@
 xcuserdata/
 build/
 DerivedData/
+# ملفات محلية على كمبيوتر المستخدم
+CLAUDE.md
+*.bat
