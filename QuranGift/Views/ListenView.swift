@@ -120,8 +120,18 @@ struct ListenView: View {
             }
             .foregroundStyle(Theme.navy)
         } else {
-            Button {
-                downloads.download(s)
+            // الاختيار: هذه السورة فقط، أو القرآن كاملًا بصوت القارئ الحالي
+            Menu {
+                Button {
+                    downloads.download(s)
+                } label: {
+                    Label("هذه السورة: \(SurahNames.name(s))", systemImage: "arrow.down.circle")
+                }
+                Button {
+                    downloads.downloadAll()
+                } label: {
+                    Label("القرآن كاملًا (\(downloads.totalCount.arabic) سورة)", systemImage: "arrow.down.circle.fill")
+                }
             } label: {
                 Label("تحميل", systemImage: "arrow.down.circle")
                     .font(.caption.weight(.semibold))
