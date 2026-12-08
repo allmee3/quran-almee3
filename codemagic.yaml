@@ -83,3 +83,51 @@ workflows:
           xcrun simctl io "$UDID" screenshot shots/launch.png || true
     artifacts:
       - shots/*.png
+
+  # صور المتجر: يشغّل التطبيق في محاكي ٦٫٩ إنش ويلتقط الشاشات الرئيسية
+  ios-screenshots:
+    name: Quran almee3 - App Store screenshots
+    instance_type: mac_mini_m4
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Build for simulator
+        script: |
+          xcodebuild -project QuranGift.xcodeproj -scheme QuranGift -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build | tail -5
+      - name: Capture screenshots
+        script: |
+          xcrun simctl list devices available | grep -E "Pro Max|Plus" || true
+          UDID=$(xcrun simctl list devices available | grep -m1 -E "iPhone 1[6-9] Pro Max|iPhone [2-9][0-9] Pro Max" | grep -oE '[0-9A-F-]{36}')
+          [ -z "$UDID" ] && UDID=$(xcrun simctl list devices available | grep -m1 "Pro Max" | grep -oE '[0-9A-F-]{36}')
+          echo "Simulator: $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl ui "$UDID" appearance light || true
+          xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
+          APP=$(find build/sim -name "QuranGift.app" -type d | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          BID=com.abdullahalazmi.quran
+          mkdir -p shots
+          shot() {
+            NAME=$1; WAIT=$2; shift 2
+            xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
+            sleep 1
+            xcrun simctl launch "$UDID" $BID -skipIntro YES "$@"
+            sleep $WAIT
+            xcrun simctl io "$UDID" screenshot "shots/$NAME.png"
+          }
+          # أول تشغيل: تحميل المصحف وألوان التجويد
+          shot 00-warmup 60 -screenshotTab mushaf -reading.lastPage 2
+          shot 01-home 8 -screenshotTab home -reading.night NO
+          shot 02-mushaf-tajweed 8 -screenshotTab mushaf -reading.lastPage 2 -reading.night NO
+          shot 03-mushaf-night 8 -screenshotTab mushaf -reading.lastPage 1 -reading.night YES
+          shot 04-listen 10 -screenshotTab listen -reading.night NO
+          shot 05-adhkar 8 -screenshotTab adhkar -reading.night NO
+          shot 06-home-night 8 -screenshotTab home -reading.night YES
+          sips -g pixelWidth -g pixelHeight shots/*.png
+    artifacts:
+      - shots/*.png
