@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct QuranGiftApp: App {
@@ -8,6 +9,10 @@ struct QuranGiftApp: App {
     @State private var audio = AudioManager.shared
     @State private var downloads = DownloadManager.shared
     @State private var reciters = ReciterStore.shared
+
+    init() {
+        UNUserNotificationCenter.current().delegate = NotificationRouter.shared
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -34,6 +39,7 @@ struct QuranGiftApp: App {
             .tint(Theme.navy)
             .task { await store.loadIfNeeded() }
             .task { await reciters.refresh() }
+            .task { ReminderManager.shared.rescheduleAll() }
         }
     }
 }
