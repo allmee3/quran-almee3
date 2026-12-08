@@ -19,6 +19,8 @@ final class AppState {
     var adhkarMode: AdhkarMode = Calendar.current.component(.hour, from: Date()) < 15 ? .morning : .evening
     /// الصفحة المفتوحة حاليًا في المصحف (١...٦٠٤)
     var mushafPage: Int = max(1, UserDefaults.standard.integer(forKey: Keys.lastPage))
+    /// دعاء يتغيّر مع كل فتح للتطبيق
+    let launchDua: String = Duas.nextForLaunch()
 
     func openMushaf(page: Int) {
         mushafPage = min(max(page, 1), QuranStore.pageCount)
