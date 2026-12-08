@@ -21,7 +21,7 @@ struct DedicationView: View {
             VStack(spacing: 28) {
                 EightPointStar(color: Theme.gold, lineWidth: 2)
                     .frame(width: 84, height: 84)
-                    .overlay(Circle().fill(Theme.navy).frame(width: 8, height: 8))
+                    .overlay(Circle().fill(Theme.navyFill).frame(width: 8, height: 8))
 
                 Text("اللهم اغفر لي ولهم وارحمهم وأسكنهم فردوسك الأعلى من الجنة")
                     .font(Theme.quran(38, bold: true))
@@ -50,7 +50,7 @@ struct DedicationView: View {
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 54)
-                        .background(Theme.navy, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .background(Theme.navyFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
                 .buttonStyle(.plain)
 

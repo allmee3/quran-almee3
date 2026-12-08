@@ -69,7 +69,7 @@ struct AyahActionsSheet: View {
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.line))
                 }
                 .padding(20)
@@ -141,7 +141,7 @@ struct AyahActionsSheet: View {
         .foregroundStyle(Theme.navy)
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, minHeight: 48)
-        .background(.white, in: RoundedRectangle(cornerRadius: 14))
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
         .contentShape(Rectangle())
     }
@@ -163,6 +163,7 @@ struct AyahActionsSheet: View {
     private func renderShareImage() {
         let card = AyahShareCard(text: selection.text, ayah: selection.ayah, reference: selection.reference)
             .environment(\.layoutDirection, .rightToLeft)
+            .environment(\.colorScheme, .light)
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3
         if let ui = renderer.uiImage {

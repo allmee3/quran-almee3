@@ -111,12 +111,12 @@ struct AdhkarView: View {
                     .foregroundStyle(isDone ? Theme.navy : .white)
                     .frame(minWidth: 56, minHeight: 44)
                     .padding(.horizontal, 6)
-                    .background(isDone ? Theme.navySoft : Theme.navy, in: Capsule())
+                    .background(isDone ? Theme.navySoft : Theme.navyFill, in: Capsule())
                 }
             }
             .padding(18)
-            .background(isDone ? Color(hex: 0xF1F5FA) : .white, in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(isDone ? Color(hex: 0xCCD8E8) : Theme.line))
+            .background(isDone ? Theme.doneCard : Theme.card, in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(isDone ? Theme.doneLine : Theme.line))
         }
         .buttonStyle(.plain)
         .accessibilityHint(isDone ? "تم" : "اضغط للعد، المتبقي \(left)")
