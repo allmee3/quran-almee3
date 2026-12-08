@@ -73,36 +73,60 @@ final class SearchIndex {
     }
 }
 
-/// ما يُفهم من كتابة رقم: آية محددة أو صفحة
-enum SearchJump: Hashable {
-    case ayah(surah: Int, ayah: Int)
-    case page(Int)
+/// اقتراح سورة (وآية إن كُتب رقمها)
+struct SurahSuggestion: Identifiable, Hashable {
+    let surah: Int
+    let ayah: Int?
+    var id: String { "\(surah)-\(ayah ?? 0)" }
+}
 
-    static func parse(_ raw: String) -> SearchJump? {
-        let text = ArabicSearch.westernDigits(raw).trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty else { return nil }
+/// البحث السريع: اسم السورة أو رقمها ثم رقم الآية، مثل «البقره 214» أو «2 214» أو «الكهف»
+enum QuickFind {
+    /// «صفحة 50»
+    static func page(_ raw: String) -> Int? {
+        let text = ArabicSearch.normalize(ArabicSearch.westernDigits(raw))
+        guard text.hasPrefix("صفحه") else { return nil }
+        guard let n = Int(text.filter(\.isNumber)), (1...QuranStore.pageCount).contains(n) else { return nil }
+        return n
+    }
 
-        // صفحة 50
-        if text.hasPrefix("صفحه") || text.hasPrefix("صفحة") || text.hasPrefix("ص ") {
-            let digits = text.filter(\.isNumber)
-            if let n = Int(digits), (1...QuranStore.pageCount).contains(n) { return .page(n) }
+    static func hasDigits(_ raw: String) -> Bool {
+        ArabicSearch.westernDigits(raw).contains(where: \.isNumber)
+    }
+
+    static func suggestions(_ raw: String) -> [SurahSuggestion] {
+        guard page(raw) == nil else { return [] }
+        let text = ArabicSearch.normalize(ArabicSearch.westernDigits(raw))
+        let numbers = text.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+        var name = String(text.filter { !$0.isNumber && !":/-،,.؛".contains($0) })
+            .trimmingCharacters(in: .whitespaces)
+        if name.hasPrefix("سوره") {
+            name = String(name.dropFirst(4)).trimmingCharacters(in: .whitespaces)
+        }
+        let key = compact(name)
+
+        // أرقام فقط: «2» أو «2 214» أو «2:214»
+        if key.isEmpty {
+            guard let s = numbers.first, (1...114).contains(s) else { return [] }
+            return [SurahSuggestion(surah: s, ayah: numbers.dropFirst().first)]
         }
 
-        // 2:255 أو 2/255 أو 2 255
-        let parts = text.split(whereSeparator: { ":/ -،,".contains($0) }).map(String.init)
-        if parts.count == 2, let s = Int(parts[0]), let a = Int(parts[1]), (1...114).contains(s), a >= 1 {
-            return .ayah(surah: s, ayah: a)
+        let ayah = numbers.first
+        var exact: [Int] = [], prefix: [Int] = [], contains: [Int] = []
+        for (i, title) in SurahNames.all.enumerated() {
+            let t = compact(ArabicSearch.normalize(title))
+            if t == key { exact.append(i + 1) }
+            else if t.hasPrefix(key) { prefix.append(i + 1) }
+            else if key.count >= 2, t.contains(key) { contains.append(i + 1) }
         }
+        return (exact + prefix + contains).prefix(6).map { SurahSuggestion(surah: $0, ayah: ayah) }
+    }
 
-        // البقرة 255
-        if let a = Int(parts.last ?? ""), parts.count >= 2 {
-            let name = ArabicSearch.normalize(parts.dropLast().joined(separator: " "))
-            let bare = name.hasPrefix("سوره ") ? String(name.dropFirst(5)) : name
-            if let index = SurahNames.all.firstIndex(where: { ArabicSearch.normalize($0) == bare }), a >= 1 {
-                return .ayah(surah: index + 1, ayah: a)
-            }
-        }
-        return nil
+    /// بدون مسافات ولا «ال» في البداية، حتى تتطابق «بقره» و«البقرة» و«آل عمران» و«العمران»
+    static func compact(_ s: String) -> String {
+        var t = s.replacingOccurrences(of: " ", with: "")
+        if t.hasPrefix("ال"), t.count > 2 { t.removeFirst(2) }
+        return t
     }
 }
 
@@ -114,7 +138,8 @@ struct SearchView: View {
     @State private var query = ""
     @State private var hits: [SearchHit] = []
 
-    private var jump: SearchJump? { SearchJump.parse(query) }
+    private var suggestions: [SurahSuggestion] { QuickFind.suggestions(query) }
+    private var pageJump: Int? { QuickFind.page(query) }
 
     var body: some View {
         NavigationStack {
@@ -132,7 +157,7 @@ struct SearchView: View {
             .navigationTitle("البحث في القرآن")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: "كلمة من الآية، أو 2:255، أو صفحة 50")
+                        prompt: "اسم السورة أو رقمها ثم الآية، أو كلمات من الآية")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("إغلاق") { dismiss() }
@@ -144,7 +169,8 @@ struct SearchView: View {
                 try? await Task.sleep(for: .milliseconds(250))
                 guard !Task.isCancelled else { return }
                 await index.buildIfNeeded(from: store)
-                hits = index.search(query)
+                // عند كتابة رقم فالمقصود سورة وآية، لا كلمات
+                hits = QuickFind.hasDigits(query) ? [] : index.search(query)
             }
         }
     }
@@ -152,9 +178,10 @@ struct SearchView: View {
     private var tips: some View {
         List {
             Section("أمثلة") {
-                tipRow("إياك نعبد", "ابحث بكلمات من الآية بدون تشكيل")
-                tipRow("2:255", "رقم السورة ثم رقم الآية")
-                tipRow("البقرة 255", "اسم السورة ثم رقم الآية")
+                tipRow("البقرة 214", "اسم السورة ثم رقم الآية")
+                tipRow("2 214", "رقم السورة ثم رقم الآية")
+                tipRow("الكهف", "اسم السورة وحده يفتح أولها")
+                tipRow("إياك نعبد", "جزء من الآية، بدون تشكيل")
                 tipRow("صفحة 50", "الانتقال إلى صفحة في المصحف")
             }
         }
@@ -175,20 +202,32 @@ struct SearchView: View {
 
     private var results: some View {
         List {
-            if let jump {
+            if let p = pageJump {
                 Section {
-                    Button { open(jump) } label: {
-                        Label(jumpTitle(jump), systemImage: "arrow.uturn.backward.circle.fill")
+                    Button { openPage(p) } label: {
+                        Label("اذهب إلى صفحة \(p.arabic)", systemImage: "book.pages")
                             .font(.headline)
                             .foregroundStyle(Theme.navy)
                     }
                 }
             }
 
+            if !suggestions.isEmpty {
+                Section("السور") {
+                    ForEach(suggestions) { item in
+                        Button { open(item) } label: { suggestionRow(item) }
+                            .buttonStyle(.plain)
+                    }
+                }
+            }
+
+            if !QuickFind.hasDigits(query) {
             Section {
                 if hits.isEmpty {
-                    Text(index.ready ? "لا توجد آيات بهذه الكلمات" : "جارٍ تجهيز البحث…")
-                        .foregroundStyle(Theme.muted)
+                    if suggestions.isEmpty {
+                        Text(index.ready ? "لا توجد آيات بهذه الكلمات" : "جارٍ تجهيز البحث…")
+                            .foregroundStyle(Theme.muted)
+                    }
                 } else {
                     ForEach(hits) { hit in
                         Button { open(hit) } label: { row(hit) }
@@ -197,8 +236,13 @@ struct SearchView: View {
                 }
             } header: {
                 if !hits.isEmpty {
-                    Text(hits.count >= 200 ? "أول ٢٠٠ نتيجة" : "\(hits.count.arabic) نتيجة")
+                    Text(hits.count >= 200 ? "أول ٢٠٠ آية" : "آيات فيها الكلمات: \(hits.count.arabic)")
                 }
+            }
+            }
+            if QuickFind.hasDigits(query), suggestions.isEmpty, pageJump == nil {
+                Text("اكتب اسم السورة أو رقمها (١–١١٤) ثم رقم الآية")
+                    .foregroundStyle(Theme.muted)
             }
         }
         .listStyle(.insetGrouped)
@@ -227,24 +271,64 @@ struct SearchView: View {
         .contentShape(Rectangle())
     }
 
-    private func jumpTitle(_ jump: SearchJump) -> String {
-        switch jump {
-        case .ayah(let s, let a): return "اذهب إلى سورة \(SurahNames.name(s)) · الآية \(a.arabic)"
-        case .page(let p): return "اذهب إلى صفحة \(p.arabic)"
-        }
+    /// الآية المطلوبة بعد ضبطها على عدد آيات السورة
+    private func resolvedAyah(_ item: SurahSuggestion) -> Ayah? {
+        guard let a = item.ayah, let surah = store.surah(item.surah) else { return nil }
+        return surah.ayahs.first(where: { $0.numberInSurah == a }) ?? surah.ayahs.last
     }
 
-    private func open(_ jump: SearchJump) {
-        switch jump {
-        case .page(let p):
-            app.searchTarget = nil
-            app.openMushaf(page: p)
-        case .ayah(let s, let a):
-            guard let surah = store.surah(s) else { return }
-            let ayah = surah.ayahs.first(where: { $0.numberInSurah == a }) ?? surah.ayahs.last
-            guard let ayah else { return }
-            app.searchTarget = SearchTarget(surah: s, ayah: ayah.numberInSurah)
+    private func suggestionRow(_ item: SurahSuggestion) -> some View {
+        let count = store.surah(item.surah)?.ayahs.count ?? 0
+        return HStack(alignment: .top, spacing: 12) {
+            Text(item.surah.arabic)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(Theme.goldDark)
+                .frame(width: 38, height: 38)
+                .background(Circle().stroke(Theme.gold.opacity(0.6), lineWidth: 1.5))
+            VStack(alignment: .leading, spacing: 4) {
+                if let ayah = resolvedAyah(item) {
+                    Text("سورة \(SurahNames.name(item.surah)) · الآية \(ayah.numberInSurah.arabic)")
+                        .font(.headline)
+                        .foregroundStyle(Theme.navy)
+                    if let a = item.ayah, a > count {
+                        Text("عدد آياتها \(count.arabic) فقط، فهذه آخر آية")
+                            .font(.caption)
+                            .foregroundStyle(Theme.muted)
+                    }
+                    Text(ayah.text)
+                        .font(Theme.mushaf(19))
+                        .lineSpacing(6)
+                        .foregroundStyle(Theme.ink)
+                        .lineLimit(3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    Text("سورة \(SurahNames.name(item.surah))")
+                        .font(.headline)
+                        .foregroundStyle(Theme.navy)
+                    Text("\(count.arabic) آية · تبدأ صفحة \(store.firstPage(ofSurah: item.surah).arabic)")
+                        .font(.caption)
+                        .foregroundStyle(Theme.muted)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
+    }
+
+    private func openPage(_ p: Int) {
+        app.searchTarget = nil
+        app.openMushaf(page: p)
+        dismiss()
+    }
+
+    private func open(_ item: SurahSuggestion) {
+        if let ayah = resolvedAyah(item) {
+            app.searchTarget = SearchTarget(surah: item.surah, ayah: ayah.numberInSurah)
             app.openMushaf(page: ayah.page)
+        } else {
+            app.searchTarget = nil
+            app.openMushaf(page: store.firstPage(ofSurah: item.surah))
         }
         dismiss()
     }
