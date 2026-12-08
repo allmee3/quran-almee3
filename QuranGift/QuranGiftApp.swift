@@ -9,6 +9,7 @@ struct QuranGiftApp: App {
     @State private var audio = AudioManager.shared
     @State private var downloads = DownloadManager.shared
     @State private var reciters = ReciterStore.shared
+    @AppStorage(Keys.nightMode) private var night = false
 
     init() {
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
@@ -35,7 +36,7 @@ struct QuranGiftApp: App {
             .environment(reciters)
             .environment(\.layoutDirection, .rightToLeft)
             .environment(\.locale, Locale(identifier: "ar"))
-            .preferredColorScheme(.light)
+            .preferredColorScheme(night ? .dark : .light)
             .tint(Theme.navy)
             .task { await store.loadIfNeeded() }
             .task { await reciters.refresh() }
