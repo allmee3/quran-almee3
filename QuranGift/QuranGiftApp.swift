@@ -1,0 +1,39 @@
+import SwiftUI
+
+@main
+struct QuranGiftApp: App {
+    @State private var showDedication = true
+    @State private var store = QuranStore()
+    @State private var appState = AppState()
+    @State private var audio = AudioManager.shared
+    @State private var downloads = DownloadManager.shared
+    @State private var reciters = ReciterStore.shared
+
+    var body: some Scene {
+        WindowGroup {
+            ZStack {
+                RootTabView()
+
+                // شاشة الإهداء: تظهر في كل مرة يُفتح فيها التطبيق
+                if showDedication {
+                    DedicationView {
+                        withAnimation(.easeInOut(duration: 0.45)) { showDedication = false }
+                    }
+                    .transition(.opacity)
+                    .zIndex(1)
+                }
+            }
+            .environment(store)
+            .environment(appState)
+            .environment(audio)
+            .environment(downloads)
+            .environment(reciters)
+            .environment(\.layoutDirection, .rightToLeft)
+            .environment(\.locale, Locale(identifier: "ar"))
+            .preferredColorScheme(.light)
+            .tint(Theme.navy)
+            .task { await store.loadIfNeeded() }
+            .task { await reciters.refresh() }
+        }
+    }
+}
