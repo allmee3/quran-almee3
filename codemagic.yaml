@@ -1,0 +1,85 @@
+# بناء تطبيق «القرآن الكريم - almee3» على أجهزة ماك في Codemagic ورفعه إلى App Store Connect / TestFlight.
+# مفتاح App Store Connect API هو نفسه المستخدم لتطبيق «أذكاري» (AdhkarKey)، والشهادة adhkar_distribution.
+
+workflows:
+  ios-release:
+    name: Quran almee3 - App Store
+    instance_type: mac_mini_m4
+    max_build_duration: 45
+
+    integrations:
+      app_store_connect: AdhkarKey
+
+    environment:
+      xcode: latest
+      ios_signing:
+        # أسماء ملفات التوقيع كما هي محفوظة في Codemagic (Code signing identities)
+        provisioning_profiles:
+          - quran_appstore        # com.abdullahalazmi.quran
+        certificates:
+          - adhkar_distribution         # شهادة التوزيع لفريق S5UW9C3R86
+
+    scripts:
+      - name: Set up code signing
+        script: xcode-project use-profiles
+
+      - name: Remove alpha from app icon
+        script: |
+          ICON="QuranGift/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+          sips -s format jpeg "$ICON" --out /tmp/icon.jpg
+          sips -s format png /tmp/icon.jpg --out "$ICON"
+
+      - name: Build ipa
+        script: |
+          xcode-project build-ipa \
+            --project "QuranGift.xcodeproj" \
+            --scheme "QuranGift" \
+            --archive-xcargs "CURRENT_PROJECT_VERSION=$BUILD_NUMBER" || {
+              echo "===== Compile errors from xcodebuild log ====="
+              grep -h -E "error:|Stack dump|Please submit a bug report|While (type-checking|evaluating|emitting)|unable to type-check" -A3 /tmp/xcodebuild_logs/*.log | head -150
+              exit 1
+            }
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  # تشخيص: يبني التطبيق للمحاكي ويشغّله ويطبع سجل التشغيل وتقرير الانهيار إن وُجد.
+  ios-sim-debug:
+    name: Quran almee3 - Simulator debug
+    instance_type: mac_mini_m4
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Build for simulator
+        script: |
+          xcodebuild -project QuranGift.xcodeproj -scheme QuranGift -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build | tail -30
+      - name: Launch and capture crash
+        script: |
+          UDID=$(xcrun simctl list devices available | grep -m1 -E "iPhone 1[5-9]|iPhone [2-9][0-9]" | grep -oE '[0-9A-F-]{36}')
+          echo "Simulator: $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          APP=$(find build/sim -name "QuranGift.app" -type d | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          (xcrun simctl launch --console-pty "$UDID" com.abdullahalazmi.quran > /tmp/console.txt 2>&1 &)
+          sleep 40
+          echo "===== CONSOLE ====="
+          cat /tmp/console.txt | tail -80
+          echo "===== CRASH REPORTS ====="
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/QuranGift* 2>/dev/null | head -2); do echo "--- $f"; head -120 "$f"; done
+          xcrun simctl spawn "$UDID" log show --last 2m --predicate 'process == "QuranGift"' --style compact 2>/dev/null | grep -iE "fatal|error|crash|assert|exception" | tail -40
+          echo "===== STILL RUNNING? ====="
+          xcrun simctl spawn "$UDID" launchctl list | grep -i quran || echo "APP NOT RUNNING"
+          mkdir -p shots
+          xcrun simctl io "$UDID" screenshot shots/launch.png || true
+    artifacts:
+      - shots/*.png
