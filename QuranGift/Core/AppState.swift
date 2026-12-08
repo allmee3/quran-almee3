@@ -39,6 +39,7 @@ final class AppState {
 /// مفاتيح الإعدادات المحفوظة على الجهاز
 enum Keys {
     static let nightMode = "reading.night"
+    static let tajweed = "reading.tajweed"
     static let fontSize = "reading.fontSize"
     static let lastPage = "reading.lastPage"
     static let lastSurah = "reading.lastSurah"

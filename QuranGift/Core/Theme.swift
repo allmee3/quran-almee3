@@ -3,22 +3,28 @@ import UIKit
 
 enum Theme {
     // الألوان: أرضية عاجية فاتحة، كحلي أساسي، ولمسات ذهبية
-    static let navy = Color(hex: 0x1F3A5F)
-    static let navyDark = Color(hex: 0x152A45)
-    static let navySoft = Color(hex: 0xE6ECF5)
-    static let navyMist = Color(hex: 0xD3DDEB)
-    static let ivory = Color(hex: 0xFBF8F1)
-    static let paper = Color(hex: 0xFFFDF8)
-    static let sand = Color(hex: 0xF5EEDF)
-    static let line = Color(hex: 0xECE5D6)
-    static let frame = Color(hex: 0xCDB892)
-    static let frameInner = Color(hex: 0xE6D8BC)
-    static let gold = Color(hex: 0xA8834A)
-    static let goldDark = Color(hex: 0x8A6A35)
-    static let goldText = Color(hex: 0x5E4A26)
+    // كل لون له قيمة نهارية وأخرى ليلية، فيتبدّل التطبيق كله مع الوضع الليلي
+    static let navy = Color(light: 0x1F3A5F, dark: 0x9DB8E0)          // نصوص وأيقونات
+    static let navyFill = Color(light: 0x1F3A5F, dark: 0x2A4C78)      // خلفيات الأزرار الممتلئة (نص أبيض فوقها)
+    static let navyDark = Color(light: 0x152A45, dark: 0x7FA0CF)
+    static let navySoft = Color(light: 0xE6ECF5, dark: 0x1C2C47)
+    static let navyMist = Color(hex: 0xD3DDEB)                         // نص فاتح فوق الكحلي في الحالتين
+    static let ivory = Color(light: 0xFBF8F1, dark: 0x0F1A2B)
+    static let paper = Color(light: 0xFFFDF8, dark: 0x15233A)
+    static let card = Color(light: 0xFFFFFF, dark: 0x15233A)
+    static let bar = Color(light: 0xFFFFFF, dark: 0x0C1524)
+    static let sand = Color(light: 0xF5EEDF, dark: 0x1C2C47)
+    static let line = Color(light: 0xECE5D6, dark: 0x22324D)
+    static let frame = Color(light: 0xCDB892, dark: 0x34507A)
+    static let frameInner = Color(light: 0xE6D8BC, dark: 0x26395A)
+    static let doneCard = Color(light: 0xF1F5FA, dark: 0x1A2B45)
+    static let doneLine = Color(light: 0xCCD8E8, dark: 0x34507A)
+    static let gold = Color(light: 0xA8834A, dark: 0xC9A45C)
+    static let goldDark = Color(light: 0x8A6A35, dark: 0xD9B45E)
+    static let goldText = Color(light: 0x5E4A26, dark: 0xE3C98F)
     static let goldLight = Color(hex: 0xC9A45C)
-    static let ink = Color(hex: 0x1F2A24)
-    static let muted = Color(hex: 0x6B7069)
+    static let ink = Color(light: 0x1F2A24, dark: 0xECE6D8)
+    static let muted = Color(light: 0x6B7069, dark: 0xA9B3C2)
 
     /// خط المصحف: يستخدم خط Amiri إن أُضيف للمشروع، وإلا خط النسخ المدمج في iOS
     static func quran(_ size: CGFloat, bold: Bool = false) -> Font {
@@ -38,7 +44,23 @@ enum Theme {
     }
 }
 
+extension UIColor {
+    convenience init(hex: UInt32) {
+        self.init(red: CGFloat((hex >> 16) & 0xFF) / 255,
+                  green: CGFloat((hex >> 8) & 0xFF) / 255,
+                  blue: CGFloat(hex & 0xFF) / 255,
+                  alpha: 1)
+    }
+}
+
 extension Color {
+    /// لون يتغيّر تلقائيًا بين الوضع النهاري والليلي
+    init(light: UInt32, dark: UInt32) {
+        self.init(UIColor { traits in
+            UIColor(hex: traits.userInterfaceStyle == .dark ? dark : light)
+        })
+    }
+
     init(hex: UInt32, opacity: Double = 1) {
         self.init(
             .sRGB,
