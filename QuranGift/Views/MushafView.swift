@@ -39,6 +39,7 @@ struct MushafView: View {
     @AppStorage(Keys.lastAyah) private var lastAyah = 1
 
     @State private var showIndex = false
+    @State private var showTafsir = false
     @State private var markTick = 0
 
     private let minFont: Double = 16
@@ -54,12 +55,14 @@ struct MushafView: View {
             toolsRow
             content
             pagerRow
+            actionsRow
         }
         .background(palette.background.ignoresSafeArea())
         .toolbarBackground(palette.background, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
         .toolbarColorScheme(night ? .dark : .light, for: .tabBar)
         .sheet(isPresented: $showIndex) { SurahIndexView() }
+        .sheet(isPresented: $showTafsir) { TafsirView(page: page) }
         .sensoryFeedback(.selection, trigger: markTick)
         .animation(.easeInOut(duration: 0.25), value: night)
     }
@@ -68,13 +71,13 @@ struct MushafView: View {
 
     private var topBar: some View {
         HStack {
-            Button { showIndex = true } label: {
-                Image(systemName: "list.bullet")
-                    .font(.title3)
+            Button { app.tab = .home } label: {
+                Image(systemName: "chevron.backward")
+                    .font(.title3.weight(.semibold))
                     .frame(width: 44, height: 44)
             }
             .foregroundStyle(palette.text)
-            .accessibilityLabel("فهرس السور")
+            .accessibilityLabel("رجوع إلى الرئيسية")
 
             Spacer()
 
@@ -298,37 +301,23 @@ struct MushafView: View {
     // MARK: - السابق والتالي
 
     private var pagerRow: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             Button(action: goPrevious) {
                 Label("السابق", systemImage: "chevron.backward")
                     .labelStyle(PagerLabelStyle(iconFirst: true))
             }
             .buttonStyle(PagerButtonStyle(palette: palette))
             .disabled(page <= 1)
+            .accessibilityLabel("الصفحة السابقة")
 
-            Spacer()
+            Spacer(minLength: 0)
 
-            Button {
-                let surah = items.first?.surah ?? 1
-                if audio.currentSurah != surah || !audio.isPlaying { audio.play(surah: surah) }
-                app.tab = .listen
-            } label: {
-                // إن ضاق المكان (خط كبير) يظهر الرمز وحده بدل قص الكلمة
-                ViewThatFits(in: .horizontal) {
-                    Label("استماع", systemImage: "play.fill").fixedSize()
-                    Image(systemName: "play.fill")
-                }
+            Text("صفحة \(page.arabic)")
+                .font(.footnote)
+                .foregroundStyle(palette.muted)
                 .lineLimit(1)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 14)
-                .frame(minWidth: 44, minHeight: 44)
-                .background(Theme.navy, in: RoundedRectangle(cornerRadius: 12))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("استماع")
 
-            Spacer()
+            Spacer(minLength: 0)
 
             Button(action: goNext) {
                 Label("التالي", systemImage: "chevron.forward")
@@ -336,6 +325,36 @@ struct MushafView: View {
             }
             .buttonStyle(PagerButtonStyle(palette: palette))
             .disabled(page >= QuranStore.pageCount)
+            .accessibilityLabel("الصفحة التالية")
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+
+    /// الفهرس · تفسير · استماع
+    private var actionsRow: some View {
+        HStack(spacing: 10) {
+            Button("الفهرس") { showIndex = true }
+                .buttonStyle(GhostButtonStyle(palette: palette))
+
+            Button("تفسير") { showTafsir = true }
+                .buttonStyle(GhostButtonStyle(palette: palette))
+
+            Button {
+                let surah = items.first?.surah ?? 1
+                if audio.currentSurah != surah || !audio.isPlaying { audio.play(surah: surah) }
+                app.tab = .listen
+            } label: {
+                Label("استماع", systemImage: "play.fill")
+                    .lineLimit(1)
+                    .fixedSize()
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .frame(height: 40)
+                    .background(Theme.navy, in: RoundedRectangle(cornerRadius: 12))
+            }
+            .buttonStyle(.plain)
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 10)
@@ -378,5 +397,22 @@ private struct PagerButtonStyle: ButtonStyle {
             .background(palette.control, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(palette.line))
             .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.45)
+    }
+}
+
+private struct GhostButtonStyle: ButtonStyle {
+    let palette: MushafPalette
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.footnote)
+            .foregroundStyle(palette.text)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 16)
+            .frame(height: 40)
+            .background(palette.control, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(palette.line))
+            .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
